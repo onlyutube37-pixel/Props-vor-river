@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f1923" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Voronezh River Acreages</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; width: 100%; overflow: hidden; background: #0f1923; font-family: system-ui, sans-serif; }
+    body { display: flex; flex-direction: column; color: #e8e8e8; }
+    header {
+      flex: 0 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 12px;
+      background: linear-gradient(135deg, #1a2a3a, #0d1f30);
+      border-bottom: 1px solid #23465f;
+    }
+    header h1 { font-size: 1rem; color: #5bc8f5; line-height: 1.2; }
+    header p { font-size: 0.72rem; color: #7ea3bd; margin-top: 2px; }
+    .badge {
+      font-size: 0.72rem; color: #5bc8f5; background: #173247; border: 1px solid #2d6a8a;
+      padding: 6px 10px; border-radius: 8px; white-space: nowrap; text-align: right;
+    }
+    .main { flex: 1; min-height: 0; position: relative; display: flex; }
+    #map { flex: 1; min-width: 0; height: 100%; }
+    .installBar {
+      position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 60;
+      display: flex; justify-content: center; pointer-events: none;
+    }
+    .installBtn {
+      pointer-events: auto;
+      width: min(100%, 360px);
+      background: #4de89a; color: #052014; border: 0; border-radius: 14px;
+      padding: 14px 16px; font-size: 1rem; font-weight: 800; cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+      display: none;
+    }
+    .floating {
+      position: absolute; top: 12px; left: 12px; z-index: 50;
+      background: #0f2030; color: #d8eaf5; border: 1px solid #2a5a7a;
+      border-radius: 10px; padding: 10px 12px; font-size: 0.85rem;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.35); cursor: pointer;
+    }
+    .sidebar {
+      width: 350px; background: #121e2b; border-left: 1px solid #1e3a52;
+      display: flex; flex-direction: column; transition: transform .25s ease;
+      overflow: hidden; z-index: 40;
+    }
+    .sidebar.collapsed { transform: translateX(100%); }
+    .topbar { padding: 12px 14px 10px; border-bottom: 1px solid #1e3a52; }
+    .title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; color: #5bc8f5; font-weight: 700; margin-bottom: 8px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button.small {
+      appearance: none; border: 1px solid #2d6a8a; background: #1b3a52; color: #d8eaf5;
+      border-radius: 8px; padding: 8px 10px; font-size: 0.72rem; cursor: pointer;
+    }
+    .list { flex: 1; overflow-y: auto; min-height: 0; }
+    .card { position: relative; padding: 13px 14px; border-bottom: 1px solid #1a2e40; cursor: pointer; }
+    .card:hover { background: #1a2e40; }
+    .card.active { background: #1a3550; border-left: 3px solid #5bc8f5; padding-left: 11px; }
+    .num { position: absolute; top: 13px; right: 14px; width: 22px; height: 22px; border-radius: 50%; background: #1e3a52; color: #5bc8f5; display: grid; place-items: center; font-size: 0.68rem; font-weight: 800; }
+    .river { font-size: 0.65rem; text-transform: uppercase; font-weight: 700; letter-spacing: 0.8px; margin-bottom: 3px; }
+    .name { font-size: 0.88rem; font-weight: 700; color: #d8eaf5; line-height: 1.3; margin-bottom: 4px; padding-right: 28px; }
+    .aud { font-size: 1.05rem; font-weight: 800; color: #4de89a; }
+    .rub { font-size: 0.68rem; color: #6a8fa8; margin-bottom: 6px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 4px; }
+    .tag { font-size: 0.62rem; background: #1e3a52; color: #88b8d0; border-radius: 4px; padding: 2px 6px; }
+    @media (max-width: 860px) {
+      .sidebar { position: absolute; right: 0; top: 0; bottom: 0; width: min(86vw, 350px); }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>🏞️ Voronezh River Acreages</h1>
+    <p>Google Maps Hybrid · one-tap install on Android</p>
+  </div>
+  <div class="badge">Voronezh Oblast<br>River-focused search</div>
+</header>
+
+<div class="main">
+  <button id="toggleSidebarBtn" class="floating">☰ Listings</button>
+  <div id="map"></div>
+
+  <aside id="sidebar" class="sidebar">
+    <div class="topbar">
+      <div class="title">River Acreage Search</div>
+      <div class="actions">
+        <button id="fitBtn" class="small">Fit All</button>
+        <button id="hybridBtn" class="small">Hybrid</button>
+        <button id="roadBtn" class="small">Road</button>
+        <button id="satBtn" class="small">Satellite</button>
+      </div>
+    </div>
+    <div id="card-list" class="list"></div>
+  </aside>
+
+  <div class="installBar">
+    <button id="installBtn" class="installBtn">Install App</button>
+  </div>
+</div>
+
+<script>
+const RUB_TO_AUD = 0.0181;
+
+const properties = [
+  { id: 1, name: '"Golfstream" Estate — Voronezh River Bank', district: 'Ramonsky District', river: 'Voronezh River', riverColor: '#2ecb8a', lat: 51.902, lng: 39.358, pricerub: 2000000, size_sotki: 6, size_acres: '0.15 acres (600 m²)', type: 'Residential (IZhS)', tags: ['Riverfront', 'Eco zone', 'New estate', 'Utility connections'], desc: 'Plots from 6 sotki on the bank of the Voronezh River.', source: 'Yandex Realty / Ramonsky District listing' },
+  { id: 2, name: 'Don River Frontage — ul. Bereg reki Don', district: 'Sovetsky District, Voronezh', river: 'Don River', riverColor: '#3b9ddd', lat: 51.562, lng: 39.218, pricerub: 2500000, size_sotki: 6, size_acres: '0.15 acres (600 m²)', type: 'Residential (IZhS)', tags: ['Don Riverfront', 'Boat dock 70m', 'Gas nearby', 'Quiet cul-de-sac'], desc: 'Quiet dead-end street on the Don riverbank with dock access nearby.', source: 'Cian.ru — Voronezh Oblast listing' },
+  { id: 3, name: 'SNT Zadonie — Near Don River', district: 'Semiluksky District', river: 'Don River', riverColor: '#3b9ddd', lat: 51.682, lng: 39.015, pricerub: 1500000, size_sotki: 10, size_acres: '0.25 acres (1,000 m²)', type: 'Garden / Dacha (SNT)', tags: ['Don River nearby', 'Fishing location', 'Village Gnezdilovo', 'Affordable'], desc: 'Land plot in SNT "Zadonie" near village Gnezdilovo, close to the Don River.', source: 'Cian.ru — Voronezh Oblast listing' },
+  { id: 4, name: 'Malysevo Village — 20 Sotki Near Don', district: 'Semiluksky District', river: 'Don River', riverColor: '#3b9ddd', lat: 51.648, lng: 39.088, pricerub: 2000000, size_sotki: 20, size_acres: '0.49 acres (2,000 m²)', type: 'Residential (IZhS)', tags: ['Don River & forest', 'Gas on street', 'Water on street', 'Can split into 2 lots'], desc: 'Largest plot listed — 20 sotki in Malysevo village.', source: 'Yandex Realty — Semiluksky District listing' },
+  { id: 5, name: 'Scenic IZhS Block — Don River & Spring', district: 'Semiluksky District', river: 'Don River', riverColor: '#3b9ddd', lat: 51.599, lng: 39.022, pricerub: 1800000, size_sotki: 10, size_acres: '0.25 acres (1,000 m²)', type: 'Residential (IZhS)', tags: ['Don Riverfront', 'Natural spring', 'Forest', 'Country house site'], desc: 'Picturesque IZhS plot on the bank of the Don River.', source: 'Yandex Realty — Semiluksky District listing' },
+  { id: 6, name: 'KP "Terra" — Treshchevka River Pond', district: 'Semiluksky District', river: 'Treshchevka River', riverColor: '#e8a430', lat: 51.729, lng: 39.143, pricerub: 1500000, size_sotki: 6, size_acres: '0.15 acres (600 m²)', type: 'Cottage Village (IZhS)', tags: ['Waterfront pond', 'Treshchevka River', 'Cottage village', 'Near Medvezhye'], desc: 'Plots in cottage village "Terra" on an artificial lake fed by the Treshchevka River.', source: 'Yandex Realty — Semiluksky District listing' }
+];
+
+let map, markers = [], infoWindow, deferredPrompt;
+
+const fmtAud = rub => 'A$' + Math.round(rub * RUB_TO_AUD).toLocaleString('en-AU');
+const fmtRub = rub => '₽' + rub.toLocaleString('ru-RU');
+
+function highlightCard(idx) {
+  document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+  const el = document.getElementById('card-' + idx);
+  if (el) el.classList.add('active');
+}
+
+function makeMarker(p, idx) {
+  const marker = new google.maps.Marker({
+    position: { lat: p.lat, lng: p.lng },
+    map,
+    title: p.name,
+    label: { text: String(p.id), color: '#fff', fontWeight: '800', fontSize: '12px' },
+    icon: {
+      path: google.maps.SymbolPath.CIRCLE,
+      scale: 13,
+      fillColor: p.riverColor,
+      fillOpacity: 1,
+      strokeColor: '#fff',
+      strokeWeight: 2
+    }
+  });
+
+  const html = `
+    <div>
+      <div class="river" style="color:${p.riverColor}">${p.river}</div>
+      <div style="font-size:1rem;font-weight:700;color:#c8e8ff;margin-bottom:8px;">${p.name}</div>
+      <div style="font-size:1.3rem;font-weight:800;color:#4de89a;">${fmtAud(p.pricerub)}</div>
+      <div style="font-size:0.72rem;color:#6a8fa8;margin:1px 0 8px;">${fmtRub(p.pricerub)} · ₽1 = A$0.0181</div>
+      <div style="display:flex;justify-content:space-between;font-size:0.75rem;margin-bottom:4px;"><span style="color:#6a8fa8;">Size</span><span style="color:#c8e8ff;font-weight:600;text-align:right;">${p.size_acres} (${p.size_sotki} sotki)</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:0.75rem;margin-bottom:4px;"><span style="color:#6a8fa8;">Type</span><span style="color:#c8e8ff;font-weight:600;text-align:right;">${p.type}</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:0.75rem;margin-bottom:4px;"><span style="color:#6a8fa8;">District</span><span style="color:#c8e8ff;font-weight:600;text-align:right;">${p.district}</span></div>
+      <div style="font-size:0.73rem;color:#8ab0c8;margin-top:8px;line-height:1.5;border-top:1px solid #1e3a52;padding-top:8px;">${p.desc}</div>
+      <div style="font-size:0.63rem;color:#3d6a8a;margin-top:6px;">Source: ${p.source}</div>
+    </div>
+  `;
+
+  const iw = new google.maps.InfoWindow({ content: html, maxWidth: 300 });
+  marker.addListener('click', () => {
+    infoWindow?.close();
+    iw.open({ map, anchor: marker });
+    infoWindow = iw;
+    highlightCard(idx);
+  });
+  return marker;
+}
+
+function buildCards() {
+  const list = document.getElementById('card-list');
+  list.innerHTML = '';
+  properties.forEach((p, i) => {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.id = `card-${i}`;
+    el.innerHTML = `
+      <div class="num">${p.id}</div>
+      <div class="river" style="color:${p.riverColor}">${p.river}</div>
+      <div class="name">${p.name}</div>
+      <div class="aud">${fmtAud(p.pricerub)}</div>
+      <div class="rub">${fmtRub(p.pricerub)} · ${p.size_sotki} sotki (${p.size_acres})</div>
+      <div class="tags">${p.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+    `;
+    el.addEventListener('click', () => {
+      map.panTo({ lat: p.lat, lng: p.lng });
+      map.setZoom(14);
+      google.maps.event.trigger(markers[i], 'click');
+    });
+    list.appendChild(el);
+  });
+}
+
+function initMap() {
+  map = new google.maps.Map(document.getElementById('map'), {
+    center: { lat: 51.67, lng: 39.18 },
+    zoom: 10,
+    mapTypeId: 'hybrid',
+    mapTypeControl: true,
+    fullscreenControl: true,
+    zoomControl: true,
+    streetViewControl: true,
+    scaleControl: true
+  });
+
+  properties.forEach((p, i) => markers.push(makeMarker(p, i)));
+  buildCards();
+
+  const bounds = new google.maps.LatLngBounds();
+  properties.forEach(p => bounds.extend({ lat: p.lat, lng: p.lng }));
+  map.fitBounds(bounds, 55);
+
+  document.getElementById('toggleSidebarBtn').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('collapsed');
+    setTimeout(() => google.maps.event.trigger(map, 'resize'), 300);
+  });
+
+  document.getElementById('fitBtn').addEventListener('click', () => map.fitBounds(bounds, 55));
+  document.getElementById('hybridBtn').addEventListener('click', () => map.setMapTypeId('hybrid'));
+  document.getElementById('roadBtn').addEventListener('click', () => map.setMapTypeId('roadmap'));
+  document.getElementById('satBtn').addEventListener('click', () => map.setMapTypeId('satellite'));
+}
+
+window.initMap = initMap;
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
+}
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBtn').style.display = 'block';
+});
+
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('installBtn').style.display = 'none';
+});
+</script>
+
+<script src="https://maps.googleapis.com/maps/api/js?key=YOUR_GOOGLE_MAPS_API_KEY&callback=initMap" async defer></script>
+</body>
+</html>
